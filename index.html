@@ -174,16 +174,17 @@ const h2=(m,t)=>m.append(el('h2',{},t));
 /* ---------- compliance (step 2) ---------- */
 // What each portal needs before an entry can be sent. Filled from the portal review; checked again on the server.
 // Every field of each portal's compliance screen (portal review, 24 Dec 2026). * = compulsory there; the rest are optional but shown. Checked again on the server.
+const BST={'Attended (OTP required)':'C','Not Admissible':'B','Disowned by Allottee':'D','Door Found Locked':'L','NON-Railway':'N','Refused by the Allottee':'R'};
 const RET=['Not my jurisdiction','Location or details not clear','Already complied earlier','Other'],INT='Interim (target date)',RTN='Return to Inspecting Authority';
 const NEED={'DACS':{photos:4,note:'DACS records today as the complied date. "What was done" goes in as the compliance text.',fields:[
   {k:'outcome',l:'DACS action',t:'select',o:['Complied',INT,RTN],req:1},{k:'tdc',l:'Target date (TDC)',t:'date',req:1,when:['outcome',INT],future:1},
   {k:'reason',l:'Reason for return',t:'select',o:RET,req:1,when:['outcome',RTN]},{k:'remark',l:'Remark',t:'text',when:['outcome',INT,RTN]}]},
  'Station Madad':{photos:3,note:'"What was done" goes in as the Remarks, which the portal needs (up to 2,000 characters).',fields:[{k:'mstatus',l:'New status',t:'select',o:['In progress','Resolved'],req:1},{k:'comment',l:'Comment',t:'text'},{k:'commentOn',l:'Comment on',t:'select',o:['Whole complaint','Department']}]},
  'BSIS':{photos:4,note:'The closure OTP is typed only on the portal when sending, and is never saved. The job card PDF (under 1 MB) is made from this entry and its photos.',fields:[
-  {k:'workerType',l:'Worker type',t:'select',o:['Departmental','Contract'],req:1},{k:'workers',l:'Worker(s) assigned',t:'text',req:1},{k:'assignedAt',l:'Assigned on (date and time)',t:'datetime',req:1},{k:'assignRemark',l:'Assignment remarks',t:'text'},
+  {k:'workerType',l:'Worker type',t:'select',o:['Departmental','Contractual'],req:1},{k:'workers',l:'Worker(s) assigned',t:'text',req:1},{k:'assignedAt',l:'Assigned on (date and time)',t:'datetime',req:1},{k:'assignRemark',l:'Assignment remarks',t:'text'},
   {k:'likely',l:'Likely date of compliance (the portal allows only 2 changes)',t:'date',req:1,future:1},{k:'likelyRemark',l:'Likely date remarks',t:'text'},
-  {k:'statusDate',l:'Status date',t:'date',req:1},{k:'bstatus',l:'Status',t:'select',o:['Attended','Disposed off'],req:1},{k:'statusRemark',l:'Status remarks',t:'text'},
-  {k:'otp',l:'Does the resident have the closure OTP?',t:'select',o:['Yes','No'],req:1}]}};
+  {k:'statusDate',l:'Status date',t:'date',req:1},{k:'bstatus',l:'Status',t:'select',o:Object.keys(BST),req:1},{k:'statusRemark',l:'Status remarks',t:'text'},
+  {k:'otp',l:'Does the resident have the closure OTP?',t:'select',o:['Yes','No'],req:1,when:['bstatus','Attended (OTP required)']}]}};
 const DRAFT='wdd',draftGet=k=>{try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');return d&&d.key===k?d:null}catch(e){return null}},draftPut=d=>{try{localStorage.setItem(DRAFT,JSON.stringify(d))}catch(e){try{localStorage.setItem(DRAFT,JSON.stringify(Object.assign({},d,{before:[],after:[]})))}catch(e2){}}},draftDrop=()=>{try{localStorage.removeItem(DRAFT)}catch(e){}};
 /* Photo stamp, drawn on the photo itself so it stays when sent to a portal: India time, place with accuracy, station and job. */
 const fix={p:null,err:''};
@@ -206,10 +207,35 @@ function photoPicker(label,x,list,max,onchange){const w=el('div',{}),th=el('div'
  cam.onchange=()=>{add(cam.files,true);cam.value=''};gal.onchange=()=>{add(gal.files,false);gal.value=''};
  w.append(el('label',{},label),el('div',{class:'bar2 two'},el('button',{type:'button',class:'btn',onclick:()=>cam.click()},'📷 Take photo'),el('button',{type:'button',class:'btn alt',onclick:()=>gal.click()},'From gallery')),cam,gal,th,note);draw();return w}
 const pics=(ids)=>{const w=el('div',{class:'photos'});ids.forEach(id=>{const im=el('img',{alt:'photo'});w.append(im);call('photo',token,id).then(d=>{im.src=d;im.onclick=()=>{const a=el('a',{href:d,download:id+'.jpg'});a.click()}},()=>im.alt='not available')});return w};
+/* ---------- Send to portals (step 2, option 1): the extension on the SSE's own PC sends with their own login ---------- */
+const SENDS=['DACS','Station Madad','BSIS'];
+const toJpeg=(d,max,q)=>new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res({d:c.toDataURL('image/jpeg',q),w:c.width,h:c.height})};i.onerror=()=>res(null);i.src=d});
+async function jobCardPdf(lines,photos){for(const [max,q] of [[1000,.6],[800,.5],[600,.45],[450,.4]]){const ims=(await Promise.all(photos.map(p=>toJpeg(p,max,q)))).filter(Boolean),pdf=buildPdf(lines,ims);if(pdf.length*.75<1e6)return pdf}throw new Error('The job card is too large for BSIS. Remove a photo.')}
+function buildPdf(lines,ims){const esc=t=>String(t).replace(/[^\x20-\x7e]/g,'?').replace(/([\\()])/g,'\\$1'),wrap=t=>{const o=[];String(t).split('\n').forEach(l=>{while(l.length>95){let k=l.lastIndexOf(' ',95);if(k<40)k=95;o.push(l.slice(0,k));l=l.slice(k).trimStart()}o.push(l)});return o};
+ const obj=[],add=s=>{obj.push(s);return obj.length};const pages=[],imgs=ims.map(m=>{const b=atob(m.d.split(',')[1]);return{n:add('<< /Type /XObject /Subtype /Image /Width '+m.w+' /Height '+m.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+b.length+' >>\nstream\n'+b+'\nendstream'),w:m.w,h:m.h}});
+ const font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');let y=800,cs='BT /F1 14 Tf 40 '+y+' Td ('+esc('JOB CARD - Works Desk')+') Tj ET\n';y-=24;
+ wrap(lines.join('\n')).forEach(l=>{if(y<60){pages.push(cs);cs='';y=800}cs+='BT /F1 10 Tf 40 '+y+' Td ('+esc(l)+') Tj ET\n';y-=14});
+ imgs.forEach((m,n)=>{const W=250,H=Math.round(W*m.h/m.w),x=40+(n%2)*270;if(n%2===0){if(y-H<40){pages.push(cs);cs='';y=800}y-=H+10}cs+='q '+W+' 0 0 '+H+' '+x+' '+y+' cm /Im'+n+' Do Q\n'});pages.push(cs);
+ const res='<< /Font << /F1 '+font+' 0 R >> /XObject << '+imgs.map((m,n)=>'/Im'+n+' '+m.n+' 0 R').join(' ')+' >> >>',kids=[],parent=obj.length+pages.length*2+1;
+ pages.forEach(c=>{const ci=add('<< /Length '+c.length+' >>\nstream\n'+c+'endstream');kids.push(add('<< /Type /Page /Parent '+parent+' 0 R /MediaBox [0 0 595 842] /Resources '+res+' /Contents '+ci+' 0 R >>'))});
+ add('<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>');const cat=add('<< /Type /Catalog /Pages '+parent+' 0 R >>');
+ let out='%PDF-1.4\n',off=[];obj.forEach((o,n)=>{off.push(out.length);out+=(n+1)+' 0 obj\n'+o+'\nendobj\n'});const xr=out.length;
+ out+='xref\n0 '+(obj.length+1)+'\n0000000000 65535 f \n'+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(obj.length+1)+' /Root '+cat+' 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+ return 'data:application/pdf;base64,'+btoa(out)}
+async function sendJob(c,x,b){const msg=b.querySelector('.msg3');msg.textContent='Preparing…';
+ try{const ids=c.src==='Station Madad'?c.after.concat(c.before):c.before.concat(c.after),photos=[];for(const id of ids){const d=await call('photo',token,id);photos.push({data:d,gallery:false})}
+  const d=c.details||{},job={id:c.id,src:c.src,ref:x.ref,section:c.sec,text:c.work,details:d,photos};
+  if(c.src==='BSIS'){job.kind=/service/i.test(x.loc)?'serviceBldComplaint':/common/i.test(x.loc)?'commonAreaComplaint':'complaint';job.statusCode=BST[d.bstatus];
+   const sp=NEED.BSIS.fields,lines=['Complaint '+x.ref+'  '+(x.st||'')+'  '+x.loc,'Work: '+x.work,'Status: '+c.status+' on '+date(c.date),'What was done: '+c.work,...Object.entries(d).filter(([k])=>k!=='otp').map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v),'Entered by '+c.by+' at '+c.at,'SSE/Works/'+c.sec];
+   job.pdf=await jobCardPdf(lines,photos.map(p=>p.data))}
+  window.postMessage({wd:'send',job},location.origin);msg.textContent='A Works Desk window has opened. Check the details there and press Send.'}catch(e){msg.textContent=e.message}}
+window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.wd!=='result')return;const r=e.data.result;call('portalSent',token,r.id,r.source,r.ok,r.note).then(()=>refresh(),()=>{})});
 function recordBox(c,x){const b=el('div',{class:'box'},el('b',{},c.status+' · '+date(c.date)),el('p',{},c.work),el('p',{class:'mut'},'By '+c.by+' · '+c.at+' · '+(c.check==='to check'?'waiting for SSE check':c.check==='returned'?'returned: '+c.note:'accepted'+(c.checkBy&&c.checkBy!==c.byEmail?' by SSE':''))));
  if(c.before.length)b.append(el('span',{class:'mut'},'Before'),pics(c.before));if(c.after.length)b.append(el('span',{class:'mut'},'After'),pics(c.after));
  const dl=Object.entries(c.details||{}).filter(([k])=>k!=='otp'||1);if(dl.length){const sp=(NEED[c.src]||{fields:[]}).fields;b.append(el('p',{class:'mut'},dl.map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v).join(' · ')))}
  const ps=Object.entries(c.portal||{});if(ps.length)b.append(el('p',{class:'mut'},'Portal: '+ps.map(([k,v])=>k+' '+v).join(', ')));
+ if(c.check==='accepted'&&x&&SENDS.includes(c.src)&&(role()==='sse'||role()==='admin')&&!/^sent/.test((c.portal||{})[c.src]||'')){
+  b.append(document.documentElement.dataset.wdExt?el('button',{class:'btn',onclick:()=>sendJob(c,x,b)},'Send to '+c.src):el('p',{class:'mut'},'To send this to '+c.src+', open Works Desk on your PC where the Works Desk collector is installed and you are signed in to '+c.src+'.'),el('div',{class:'msg msg3'}))}
  if(c.check==='to check'&&(role()==='sse'||role()==='admin')){const note=el('input',{placeholder:'Note (needed to return)'}),msg=el('div',{class:'msg'});
   b.append(el('div',{class:'bar2'},el('button',{class:'btn',onclick:()=>call('review',token,c.id,true,'').then(refresh,e=>msg.textContent=e.message)},'Accept'),note,el('button',{class:'btn alt',onclick:()=>call('review',token,c.id,false,note.value).then(refresh,e=>msg.textContent=e.message)},'Return')),msg)}
  if(c.check==='accepted'&&x)b.append(el('button',{class:'btn alt',onclick:()=>{const t=c.status+' on '+date(c.date)+'. '+c.work+Object.entries(c.details||{}).map(([k,v])=>'\n'+(((NEED[c.src]||{fields:[]}).fields.find(f=>f.k===k)||{}).l||k)+': '+v).join('');const done=()=>b.querySelector('.msg2').textContent='Copied. Paste it in '+c.src+' and attach the photos (tap a photo to save it).';navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>alert(t)):alert(t)}},'Copy for the portal'),el('div',{class:'msg msg2'}));
