@@ -130,6 +130,7 @@ function item(m,x){head(x.work.slice(0,70),x.src+' · '+x.ref);const msg=el('div
  m.append(el('a',{class:'back',href:'#',onclick:e=>{e.preventDefault();openKey='';draw()}},'‹ Back'));
  const d=el('dl');[['Priority',x.p+(x.sev?' · '+x.sev:'')],['Status',x.state+(x.over?', '+x.over+' days':'')],['Open for',x.open+' days'],['Due by',date(x.due)],['Station',x.st||'not given'],['Location',x.loc||'not given'],['Work',x.work],['Trade',x.trade],['With',x.sses.map(s=>who(s.sse)+(s.action==='mine'?'':' ('+s.action+')')).join(', ')||'Unclaimed'],['Portal',x.src+(/sheet|report/i.test(x.src)?'':' '+x.ref)]].forEach(([k,v])=>d.append(el('dt',{},k),el('dd',{},v)));
  m.append(el('div',{class:'box ticket '+x.p},el('div',{class:'head'},x.p+' · '+when(x)),d));
+ if(x.pp&&x.pp.length)m.append(el('div',{class:'box'},el('b',{},'Photos already in '+x.src),el('p',{class:'mut'},'Copied from the portal for this open job. Tap to see full size.'),pics(x.pp)));
  moveBox(m,x);
  if(x.src==='BSIS'&&['sse','admin'].includes(role())){const box=el('div',{class:'box'},el('b',{},'Resident'),el('p',{class:'mut'},'Loading…'));m.append(box);
   call('resident',token,x.key).then(r=>{box.lastChild.remove();if(!r){box.append(el('p',{class:'mut'},'Not available.'));return}
@@ -232,7 +233,7 @@ async function sendJob(c,x,b){const msg=b.querySelector('.msg3');msg.textContent
   window.postMessage({wd:'send',job},location.origin);msg.textContent='A Works Desk window has opened. Check the details there and press Send.'}catch(e){msg.textContent=e.message}}
 window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.wd!=='result')return;const r=e.data.result;call('portalSent',token,r.id,r.source,r.ok,r.note).then(()=>refresh(),()=>{})});
 function recordBox(c,x){const b=el('div',{class:'box'},el('b',{},c.status+' · '+date(c.date)),el('p',{},c.work),el('p',{class:'mut'},'By '+c.by+' · '+c.at+' · '+(c.check==='to check'?'waiting for SSE check':c.check==='returned'?'returned: '+c.note:'accepted'+(c.checkBy&&c.checkBy!==c.byEmail?' by SSE':''))));
- if(c.before.length)b.append(el('span',{class:'mut'},'Before'),pics(c.before));if(c.after.length)b.append(el('span',{class:'mut'},'After'),pics(c.after));
+ if(c.removed)b.append(el('p',{class:'mut'},'Photos removed 90 days after the job closed. The record is kept.'));if(c.before.length)b.append(el('span',{class:'mut'},'Before'),pics(c.before));if(c.after.length)b.append(el('span',{class:'mut'},'After'),pics(c.after));
  const dl=Object.entries(c.details||{}).filter(([k])=>k!=='otp'||1);if(dl.length){const sp=(NEED[c.src]||{fields:[]}).fields;b.append(el('p',{class:'mut'},dl.map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v).join(' · ')))}
  const ps=Object.entries(c.portal||{});if(ps.length)b.append(el('p',{class:'mut'},'Portal: '+ps.map(([k,v])=>k+' '+v).join(', ')));
  if(c.check==='accepted'&&x&&SENDS.includes(c.src)&&(role()==='sse'||role()==='admin')&&!/^sent/.test((c.portal||{})[c.src]||'')){
