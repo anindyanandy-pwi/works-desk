@@ -132,7 +132,7 @@ function draw(){gen++;const m=$('main');m.textContent='';const tabs=TABS[role()]
  const x=openKey&&D.items.find(i=>i.key===openKey);x?item(m,x):NAV[view][2](m);
  $('nav').hidden=false;$('nav').replaceChildren(...tabs.map(k=>el('a',{href:'#',class:!x&&k===view?'on':null,onclick:e=>{e.preventDefault();view=k;openKey='';if(k==='division')sec='';filter='all';trade='All';draw();scrollTo(0,0)}},icon(NAV[k][0]),NAV[k][1])))}
 function refresh(){$('main').textContent='';$('main').append(el('div',{class:'box mut'},'Loading…'));
- call('load',token).then(d=>{D=d;D.items.forEach(x=>x.trade=tradeOf(x));draw()},e=>{if(/SIGN_IN/.test(e.message)){store('');signIn()}else{$('main').textContent='';$('main').append(el('div',{class:'warn'},e.message),el('button',{class:'btn',onclick:refresh},'Try again'))}})}
+ call('load',token).then(d=>{D=d;D.items.forEach(x=>x.trade=tradeOf(x));try{const k=localStorage.getItem('wdk');if(k){localStorage.removeItem('wdk');if(D.items.some(i=>i.key===k))openKey=k}}catch(e){}draw()},e=>{if(/SIGN_IN/.test(e.message)){store('');signIn()}else{$('main').textContent='';$('main').append(el('div',{class:'warn'},e.message),el('button',{class:'btn',onclick:refresh},'Try again'))}})}
 function signIn(){$('nav').hidden=true;$('who').textContent='';head('Works Desk','Works branch, Howrah division');const m=$('main');m.textContent='';
  const msg=el('div',{class:'msg','aria-live':'polite'}),mail=el('input',{type:'email',autocomplete:'email'}),code=el('input',{inputmode:'numeric',autocomplete:'one-time-code'});
  const step2=el('div',{},el('label',{},'Code from your e-mail',code),el('button',{class:'btn',onclick:()=>{msg.textContent='Checking…';call('verifyCode',mail.value,code.value).then(t=>{store(t);refresh()},e=>msg.textContent=e.message)}},'Sign in'));step2.hidden=true;
@@ -158,23 +158,56 @@ function people(m){head('People','Who can sign in');m.append(el('div',{class:'bo
 const h2=(m,t)=>m.append(el('h2',{},t));
 /* ---------- compliance (step 2) ---------- */
 // What each portal needs before an entry can be sent. Filled from the portal review; checked again on the server.
-const NEED={'DACS':{},'Station Madad':{},'BSIS':{},'BMS':{},'Inspection sheet':{},'Exception report':{}};
-const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej(new Error('Could not read '+f.name));r.onload=()=>{const i=new Image();i.onerror=()=>rej(new Error(f.name+' is not a photo'));i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};i.src=r.result};r.readAsDataURL(f)});
+// Every field of each portal's compliance screen (portal review, 24 Dec 2026). * = compulsory there; the rest are optional but shown. Checked again on the server.
+const RET=['Not my jurisdiction','Location or details not clear','Already complied earlier','Other'],INT='Interim (target date)',RTN='Return to Inspecting Authority';
+const NEED={'DACS':{photos:4,note:'DACS records today as the complied date. "What was done" goes in as the compliance text.',fields:[
+  {k:'outcome',l:'DACS action',t:'select',o:['Complied',INT,RTN],req:1},{k:'tdc',l:'Target date (TDC)',t:'date',req:1,when:['outcome',INT],future:1},
+  {k:'reason',l:'Reason for return',t:'select',o:RET,req:1,when:['outcome',RTN]},{k:'remark',l:'Remark',t:'text',when:['outcome',INT,RTN]}]},
+ 'Station Madad':{photos:3,note:'"What was done" goes in as the Remarks, which the portal needs (up to 2,000 characters).',fields:[{k:'mstatus',l:'New status',t:'select',o:['In progress','Resolved'],req:1},{k:'comment',l:'Comment',t:'text'},{k:'commentOn',l:'Comment on',t:'select',o:['Whole complaint','Department']}]},
+ 'BSIS':{photos:4,note:'The closure OTP is typed only on the portal when sending, and is never saved. The job card PDF (under 1 MB) is made from this entry and its photos.',fields:[
+  {k:'workerType',l:'Worker type',t:'select',o:['Departmental','Contract'],req:1},{k:'workers',l:'Worker(s) assigned',t:'text',req:1},{k:'assignedAt',l:'Assigned on (date and time)',t:'datetime',req:1},{k:'assignRemark',l:'Assignment remarks',t:'text'},
+  {k:'likely',l:'Likely date of compliance (the portal allows only 2 changes)',t:'date',req:1,future:1},{k:'likelyRemark',l:'Likely date remarks',t:'text'},
+  {k:'statusDate',l:'Status date',t:'date',req:1},{k:'bstatus',l:'Status',t:'select',o:['Attended','Disposed off'],req:1},{k:'statusRemark',l:'Status remarks',t:'text'},
+  {k:'otp',l:'Does the resident have the closure OTP?',t:'select',o:['Yes','No'],req:1}]}};
+const DRAFT='wdd',draftGet=k=>{try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');return d&&d.key===k?d:null}catch(e){return null}},draftPut=d=>{try{localStorage.setItem(DRAFT,JSON.stringify(d))}catch(e){try{localStorage.setItem(DRAFT,JSON.stringify(Object.assign({},d,{before:[],after:[]})))}catch(e2){}}},draftDrop=()=>{try{localStorage.removeItem(DRAFT)}catch(e){}};
+const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej(new Error('Could not read '+f.name));r.onload=()=>{const i=new Image();i.onerror=()=>rej(new Error(f.name+' is not a photo'));i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};i.src=r.result};r.readAsDataURL(f)});
 const pics=(ids)=>{const w=el('div',{class:'photos'});ids.forEach(id=>{const im=el('img',{alt:'photo'});w.append(im);call('photo',token,id).then(d=>{im.src=d;im.onclick=()=>{const a=el('a',{href:d,download:id+'.jpg'});a.click()}},()=>im.alt='not available')});return w};
 function recordBox(c,x){const b=el('div',{class:'box'},el('b',{},c.status+' · '+date(c.date)),el('p',{},c.work),el('p',{class:'mut'},'By '+c.by+' · '+c.at+' · '+(c.check==='to check'?'waiting for SSE check':c.check==='returned'?'returned: '+c.note:'accepted'+(c.checkBy&&c.checkBy!==c.byEmail?' by SSE':''))));
  if(c.before.length)b.append(el('span',{class:'mut'},'Before'),pics(c.before));if(c.after.length)b.append(el('span',{class:'mut'},'After'),pics(c.after));
+ const dl=Object.entries(c.details||{}).filter(([k])=>k!=='otp'||1);if(dl.length){const sp=(NEED[c.src]||{fields:[]}).fields;b.append(el('p',{class:'mut'},dl.map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v).join(' · ')))}
  const ps=Object.entries(c.portal||{});if(ps.length)b.append(el('p',{class:'mut'},'Portal: '+ps.map(([k,v])=>k+' '+v).join(', ')));
  if(c.check==='to check'&&(role()==='sse'||role()==='admin')){const note=el('input',{placeholder:'Note (needed to return)'}),msg=el('div',{class:'msg'});
   b.append(el('div',{class:'bar2'},el('button',{class:'btn',onclick:()=>call('review',token,c.id,true,'').then(refresh,e=>msg.textContent=e.message)},'Accept'),note,el('button',{class:'btn alt',onclick:()=>call('review',token,c.id,false,note.value).then(refresh,e=>msg.textContent=e.message)},'Return')),msg)}
- if(c.check==='accepted'&&x)b.append(el('button',{class:'btn alt',onclick:()=>{const t=c.status+' on '+date(c.date)+'. '+c.work;const done=()=>b.querySelector('.msg2').textContent='Copied. Paste it in '+c.src+' and attach the photos (tap a photo to save it).';navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>alert(t)):alert(t)}},'Copy for the portal'),el('div',{class:'msg msg2'}));
+ if(c.check==='accepted'&&x)b.append(el('button',{class:'btn alt',onclick:()=>{const t=c.status+' on '+date(c.date)+'. '+c.work+Object.entries(c.details||{}).map(([k,v])=>'\n'+(((NEED[c.src]||{fields:[]}).fields.find(f=>f.k===k)||{}).l||k)+': '+v).join('');const done=()=>b.querySelector('.msg2').textContent='Copied. Paste it in '+c.src+' and attach the photos (tap a photo to save it).';navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>alert(t)):alert(t)}},'Copy for the portal'),el('div',{class:'msg msg2'}));
  return b}
-function complianceBox(m,x){const list=comps(x.key);m.append(el('h2',{},'Compliance'));list.forEach(c=>m.append(recordBox(c,x)));
+function complianceBox(m,x){const list=comps(x.key);m.append(el('h2',{},'Compliance'));
+ if(x.src==='BMS'){m.append(el('div',{class:'box mut'},'BMS bridge defects are shown for information only. There is nothing to enter or send.'));return}
+ list.forEach(c=>m.append(recordBox(c,x)));
  if(!['sse','field','admin'].includes(role()))return;if(list[0]&&(list[0].check==='to check'||(list[0].check==='accepted'&&list[0].status==='Complied')))return;
- const msg=el('div',{class:'msg','aria-live':'polite'}),st=el('select',{},...['Complied','Partly complied','Not feasible'].map(s=>el('option',{},s))),work=el('textarea',{rows:3,placeholder:'What was done, materials, measurements'}),day=el('input',{type:'date',value:D.today,max:D.today});
+ const spec=NEED[x.src]||{photos:8,fields:[]},dr=draftGet(x.key)||{},cap=spec.photos;
+ const msg=el('div',{class:'msg','aria-live':'polite'}),st=el('select',{},...['Complied','Partly complied','Not feasible'].map(s=>el('option',{},s))),work=el('textarea',{rows:4,maxlength:2000,placeholder:'What was done, materials, measurements'}),day=el('input',{type:'date',value:dr.date||D.today,max:D.today});
+ if(dr.status)st.value=dr.status;work.value=dr.work||'';
+ const inp={},rows={},pbox=el('div',{});
+ spec.fields.forEach(f=>{const i=f.t==='select'?el('select',{},el('option',{value:''},'Choose…'),...f.o.map(o=>el('option',{},o))):el('input',{type:f.t==='datetime'?'datetime-local':f.t==='date'?'date':'text',maxlength:500});
+  if(f.future)i.min=D.today;i.value=(dr.portal||{})[f.k]||'';inp[f.k]=i;rows[f.k]=el('label',{},f.l+(f.req?' *':' (optional)'),i);pbox.append(rows[f.k])});
+ const shown=f=>!f.when||f.when.slice(1).includes(inp[f.when[0]].value),sync=()=>spec.fields.forEach(f=>rows[f.k].hidden=!shown(f));Object.values(inp).forEach(i=>i.addEventListener('change',sync));sync();
  const pb=el('input',{type:'file',accept:'image/*',multiple:true}),pa=el('input',{type:'file',accept:'image/*',multiple:true,capture:'environment'});
- const go=el('button',{class:'btn',onclick:async()=>{go.disabled=true;msg.textContent='Preparing photos…';try{const b=await Promise.all([...pb.files].slice(0,4).map(shrink)),a=await Promise.all([...pa.files].slice(0,4).map(shrink));msg.textContent='Saving…';
-   await call('comply',token,x.key,{status:st.value,work:work.value,date:day.value,before:b,after:a});msg.textContent='Saved.';refresh()}catch(e){msg.textContent=e.message;go.disabled=false}}},role()==='field'?'Send to SSE for checking':'Save compliance');
- m.append(el('div',{class:'box'},el('b',{},list[0]?'Enter again':'Enter compliance'),el('label',{},'Status',st),el('label',{},'What was done',work),el('label',{},'Done on',day),el('label',{},'Photos before (up to 4)',pb),el('label',{},'Photos after (up to 4)',pa),go,msg))}
+ let kept={before:dr.before||[],after:dr.after||[]};const keptNote=el('p',{class:'mut'},kept.before.length+kept.after.length?(kept.before.length+kept.after.length)+' photo(s) kept from your unsent entry. Choose photos again to replace them.':'');
+ const vals=()=>{const p={};spec.fields.forEach(f=>{if(shown(f)&&inp[f.k].value.trim())p[f.k]=inp[f.k].value.trim()});return p};
+ const save=()=>draftPut({key:x.key,status:st.value,work:work.value,date:day.value,portal:vals(),before:kept.before,after:kept.after});[st,work,day,...Object.values(inp)].forEach(i=>i.addEventListener('input',save));
+ const go=el('button',{class:'btn',onclick:async()=>{
+   const miss=spec.fields.filter(f=>shown(f)&&f.req&&!inp[f.k].value.trim());if(miss.length){msg.textContent='Fill in: '+miss.map(f=>f.l).join(', ')+'.';return}
+   if(!work.value.trim()||/^\s*(noted|ok|okay|done|will be done|action taken|action will be taken|complied|attended|work done|n\/?a)[\s.!]*$/i.test(work.value)){msg.textContent='Write what was actually done. The portals refuse filler such as "done" or "noted".';return}
+   const opt=spec.fields.filter(f=>shown(f)&&!f.req&&!inp[f.k].value.trim());if(opt.length&&!confirm('These optional '+x.src+' fields are empty:\n• '+opt.map(f=>f.l).join('\n• ')+'\n\nSave anyway?'))return;
+   go.disabled=true;msg.textContent='Preparing photos…';
+   try{const b=pb.files.length?await Promise.all([...pb.files].slice(0,4).map(shrink)):kept.before,a=pa.files.length?await Promise.all([...pa.files].slice(0,4).map(shrink)):kept.after;
+    if(b.length+a.length>cap)throw new Error(x.src+' takes at most '+cap+' photos in all. Choose fewer.');
+    kept={before:b,after:a};save();msg.textContent='Saving…';
+    await call('comply',token,x.key,{status:st.value,work:work.value,date:day.value,before:b,after:a,portal:vals()});draftDrop();msg.textContent='Saved.';refresh()}
+   catch(e){go.disabled=false;if(/SIGN_IN/.test(e.message)){try{localStorage.setItem('wdk',x.key)}catch(e2){}store('');signIn();$('main').prepend(el('div',{class:'warn'},'Your sign-in ended at midnight. Your entry is kept: sign in again and it will be waiting.'))}else msg.textContent=e.message}}},role()==='field'?'Send to SSE for checking':'Save compliance');
+ m.append(el('div',{class:'box'},el('b',{},list[0]?'Enter again':'Enter compliance'),el('label',{},'Status',st),el('label',{},'What was done *',work),el('label',{},'Done on',day),
+  spec.fields.length?el('h3',{},'For '+x.src):null,spec.note?el('p',{class:'mut'},spec.note):null,pbox,
+  el('label',{},'Photos before (optional)',pb),el('label',{},'Photos after'+(cap<8?' (at most '+cap+' photos in all)':''),pa),keptNote,go,msg))}
 function done(m){head('Done','Compliance entered');const l=(D.comp||[]).slice().sort((a,b)=>(a.check==='to check'?0:1)-(b.check==='to check'?0:1)||(a.at<b.at?1:-1));
  const n=l.filter(c=>c.check==='to check').length;if(n&&role()==='sse')m.append(el('div',{class:'warn'},n+' field entr'+(n>1?'ies':'y')+' waiting for your check.'));
  if(!l.length)m.append(el('div',{class:'box mut'},'Nothing entered yet. Open a job and use Enter compliance.'));
