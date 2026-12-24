@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><base target="_top"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;800&display=swap">
+<style>
+:root{--bg:#eef0ea;--card:#fff;--ink:#111418;--mut:#4a5360;--line:#c9cec4;--navy:#0d2240;--board:#ffcb05;--acc:#0d2240;--on:#fff;--p1:#d3121f;--p2:#e86a00;--p3:#f2b800;--p4:#5b6675;--ok:#0f7a3d}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f17;--card:#151d29;--ink:#f1f4f8;--mut:#a7b3c2;--line:#2c394b;--acc:#ffcb05;--on:#111418;--ok:#55d98d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;padding-bottom:88px}
+h1,h2,.num,.plate,.badge,.btn,nav a,th{font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+.tag{background:var(--navy);color:#cfd9ea;font-size:12px;padding:5px 14px;text-align:center}
+header{background:var(--board);color:#111418;padding:12px 14px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid #111418;border-bottom:3px solid #111418}
+header h1{font-size:28px;line-height:1;margin:0 0 6px;text-transform:uppercase;font-weight:800}header small{font-weight:600;font-size:13px}
+.track{height:14px;background:linear-gradient(#77808c,#77808c) 0 3px/100% 2px no-repeat,linear-gradient(#77808c,#77808c) 0 10px/100% 2px no-repeat,repeating-linear-gradient(90deg,#5a4a3a 0 5px,transparent 5px 16px)}
+.role{margin:0;font-size:11px;font-weight:700;color:#111418;flex:none;text-transform:uppercase}.role select{display:block;width:auto;margin-top:3px;padding:6px;background:#111418;color:var(--board);border:0;border-radius:6px;font-weight:700}
+.wrap{max-width:860px;margin:0 auto;padding:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#141a22;border-radius:14px;padding:6px;border:2px solid #000}
+.tile{background:none;border:0;border-radius:10px;padding:8px 2px;text-align:center;cursor:pointer;color:#fff;font:inherit}
+.tile i{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 4px;background:var(--l,#e9eef5);box-shadow:0 0 9px 2px var(--l,#e9eef5)}
+.tile b{display:block;font:800 34px/1 'Barlow Condensed','Arial Narrow',sans-serif}.tile span{font-size:12px;color:#aeb9c8;font-weight:600}
+.tile[aria-pressed=true]{background:#2a3545;box-shadow:inset 0 -4px 0 var(--board)}
+h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em}h2:after{content:'';flex:1;height:3px;background:var(--ink);opacity:.8}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.chips button{white-space:nowrap;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 12px;font:600 14px Barlow,sans-serif}.chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.P1{--c:var(--p1);--t:#fff}.P2{--c:var(--p2);--t:#111418}.P3{--c:var(--p3);--t:#111418}.P4{--c:var(--p4);--t:#fff}
+.card{display:flex;width:100%;text-align:left;background:var(--card);color:inherit;font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:0;margin:10px 0;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.post{flex:none;width:72px;background:var(--c);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 2px}
+.post .num{font-size:34px;font-weight:800;line-height:1}.post small{font-size:11px;font-weight:700;text-transform:uppercase;text-align:center;line-height:1.15}
+.body{padding:10px 12px;min-width:0;flex:1}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.plate{background:var(--board);color:#111418;border:2px solid #111418;border-radius:4px;padding:0 7px;font-weight:800;font-size:15px;text-transform:uppercase}
+.src{font-size:12px;color:var(--mut);font-weight:600}.t{font-weight:700;margin:5px 0 2px;line-height:1.25}.mut{color:var(--mut);font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#141a22;border-top:3px solid var(--board);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;font-size:14px;font-weight:600;color:#aeb9c8;text-decoration:none;text-transform:uppercase}nav a.on{color:var(--board)}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.box>b{font:800 18px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.ticket{border:2px solid var(--ink);padding:0;overflow:hidden}.ticket .head{background:var(--c);color:var(--t);padding:8px 12px;font:800 20px 'Barlow Condensed',sans-serif;text-transform:uppercase}.ticket dl{padding:0 12px;border-top:0}
+dl{display:grid;grid-template-columns:92px 1fr;gap:0;margin:8px 0}dt,dd{margin:0;padding:6px 0;border-bottom:1px dashed var(--line)}dt{color:var(--mut)}dd{font-weight:600}
+.back{display:inline-block;font-weight:700;color:var(--ink);padding:4px 0}
+.btn{display:block;width:100%;padding:13px;border-radius:8px;border:2px solid var(--acc);background:var(--acc);color:var(--on);font-size:19px;font-weight:800;text-transform:uppercase;margin-top:10px;cursor:pointer}.btn.alt{background:transparent;color:var(--ink);border-color:var(--ink)}
+select,textarea,input{width:100%;font:inherit;padding:9px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:4px}
+label{display:block;margin-top:10px;font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th{text-transform:uppercase;font-size:15px}td{font:700 20px 'Barlow Condensed',sans-serif}td:first-child,th:first-child{text-align:left}td a{color:var(--ink)}
+.bar{display:flex;height:9px;border-radius:2px;overflow:hidden;background:var(--line);margin-top:4px}.bar i{background:var(--p1)}
+.route{position:relative;padding-left:26px}.route:before{content:'';position:absolute;left:8px;top:14px;bottom:14px;width:6px;border-left:2px solid var(--mut);border-right:2px solid var(--mut)}
+.route details{position:relative;margin:10px 0}.route details:before{content:'';position:absolute;left:-24px;top:13px;width:18px;height:18px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 2px var(--ink)}
+summary{cursor:pointer;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.msg{color:var(--ok);font-weight:700;min-height:1.4em}
+:focus-visible{outline:3px solid #1d7fe0;outline-offset:2px}
+.warn{background:#fde2e1;color:#7a0c12;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:600}@media(prefers-color-scheme:dark){.warn{background:#3b1417;color:#ffb4b4}}.out{background:none;border:0;text-decoration:underline;font:inherit;font-size:12px;color:#111418;cursor:pointer;padding:4px 0 0}</style></head><body>
+<header><div><h1 id="title">Works Desk</h1><small id="sub">Works branch, Howrah division</small></div><div id="who"></div></header><div class="track" aria-hidden="true"></div>
+<main class="wrap" id="main"></main>
+<nav id="nav" hidden></nav>
+<script>
+var D=null,token='',view='',sec='',openKey='',filter='all',trade='All';
+try{token=localStorage.getItem('wdt')||''}catch(e){}
+function store(t){token=t;try{t?localStorage.setItem('wdt',t):localStorage.removeItem('wdt')}catch(e){}}
+const $=id=>document.getElementById(id);
+const el=(t,a={},...k)=>{const n=document.createElement(t);for(const[x,v]of Object.entries(a))x.startsWith('on')?n.addEventListener(x.slice(2),v):v!=null&&v!==false&&n.setAttribute(x,v);n.append(...k.filter(x=>x!=null));return n};
+const API='https://script.google.com/macros/s/AKfycbyeylwqYcOZ4rTlx9k0hBktZyiCMJ9s8q_ZnXMYOl7GBFqZDJKVaxVuDNbXb3MQ_beL/exec';
+// Inside Google the page uses google.script.run; elsewhere (GitHub Pages) it posts to the server without cookies, so several Google accounts in one browser do not matter.
+const call=(fn,...a)=>window.google&&google.script?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(String(e.message||e).replace(/^Error: /,''))))[fn](...a))
+ :fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'api',call:fn,args:a})}).then(r=>r.json()).catch(()=>{throw new Error('No connection to the server. Try again.')}).then(j=>{if(!j.ok)throw new Error(j.error);return j.result});
+const date=d=>d?d.slice(0,10).split('-').reverse().join('.'):'no date';
+function head(t,s){$('title').textContent=t;$('sub').textContent=s}
+const role=()=>D.me.role;
+const officer=()=>role()==='aen'||role()==='den'||role()==='admin';
+const mySections=()=>role()==='den'||role()==='admin'?D.sections:D.me.sections;
+/* an item is "pending" for the section in view unless that section has already replied in DACS */
+const scope=()=>sec?[sec]:mySections();
+const action=x=>{const s=x.sses.filter(s=>scope().includes(s.sse));return !s.length||s.some(s=>s.action==='mine')?'mine':'chase'};
+const inSec=x=>!sec||x.sses.some(s=>s.sse===sec);
+const pending=()=>D.items.filter(x=>inSec(x)&&action(x)==='mine');
+const trades=[[/water.?log|drain/i,'Drainage'],[/toilet|plumb|water|tap|pipe|tank/i,'Plumbing'],[/paint|white ?wash|polish/i,'Painting'],[/door|window|carpent/i,'Carpenter'],[/weld|iron|grill/i,'Welder'],[/tile|floor|mason|plaster|wall|roof/i,'Mason'],[/road|surface|approach|platform/i,'Road / surface'],[/board|signage|diagram/i,'Signage']];
+const tradeOf=x=>x.src==='Inspection sheet'?'Inspection':x.src==='Exception report'?'Exception':(trades.find(t=>t[0].test(x.cat+' '+x.work))||[0,'Other'])[1];
+const post=x=>x.state==='OVERDUE'?[x.over,'days over']:x.state==='DUE'?[x.due.slice(8)+'.'+x.due.slice(5,7),'due']:x.due?[x.left,'days left']:[x.open,'days open'];
+const when=x=>x.state==='OVERDUE'?x.over+' days overdue':x.state==='DUE'?'due '+date(x.due):x.due?'due by '+date(x.due):'open '+x.open+' days';
+const order=(a,b)=>a.p.localeCompare(b.p)||b.over-a.over||(a.due||'9').localeCompare(b.due||'9')||b.open-a.open;
+const card=x=>{const[n,u]=post(x),names=x.sses.map(s=>s.sse).join(', ')||'section not set';return el('button',{class:'card '+x.p,onclick:()=>{openKey=x.key;draw();scrollTo(0,0)}},
+ el('div',{class:'post'},el('span',{class:'num'},String(n)),el('small',{},u)),
+ el('div',{class:'body'},el('div',{class:'top'},el('span',{class:'plate'},x.st||names),el('span',{class:'src'},x.p+(x.sev==='Safety'?' · SAFETY':'')+' · '+x.src)),
+ el('div',{class:'t'},x.work),el('div',{class:'mut'},[x.loc,x.trade,sec?'':names].filter(Boolean).join(' · '))))};
+/* long lists are shown 50 at a time */
+function list(l,m){if(!l.length){m.append(el('div',{class:'box mut'},'Nothing here.'));return}l=[...l].sort(order);let n=0;const more=el('button',{class:'btn alt',onclick:()=>add()},'Show more');
+ const add=()=>{l.slice(n,n+50).forEach(x=>m.insertBefore(card(x),more));n+=50;more.hidden=n>=l.length};m.append(more);add()}
+function tiles(m,a){const t=el('div',{class:'tiles'});a.forEach(([k,n,c,lamp])=>t.append(el(k?'button':'div',{class:'tile','aria-pressed':k&&filter===k?'true':null,style:lamp?'--l:'+lamp:null,onclick:k?()=>{filter=k;draw()}:null},lamp?el('i'):null,el('b',{},String(c)),el('span',{},n))));m.append(t)}
+function lastRead(m){D.runs.filter(r=>r.problem).forEach(r=>m.append(el('div',{class:'warn'},r.source+' was not read: '+r.problem+(r.at?'. Showing the reading of '+r.at+'.':''))));
+ const ok=D.runs.filter(r=>r.at);m.append(el('p',{class:'mut'},ok.length?'Last read: '+ok.map(r=>r.source+' '+r.at.slice(8,10)+'.'+r.at.slice(5,7)+' '+r.at.slice(11)).join(', '):'No portal has been read yet.'))}
+function today(m){head('Do today',(sec?'SSE/Works/'+sec:D.me.sections.map(s=>'SSE/Works/'+s).join(', ')||'All sections')+' · '+date(D.today));
+ const l=pending();tiles(m,[['all','Pending',l.length,'#e9eef5'],['OVERDUE','Overdue',l.filter(x=>x.state==='OVERDUE').length,'#ff3b3b'],['DUE','Due soon',l.filter(x=>x.state==='DUE').length,'#ffb000'],['Safety','Safety',l.filter(x=>x.sev==='Safety').length,'#35e07a']]);
+ const ch=el('div',{class:'chips'});['All',...new Set(l.map(x=>x.trade))].forEach(t=>ch.append(el('button',{'aria-pressed':String(trade===t),onclick:()=>{trade=t;draw()}},t)));m.append(ch);
+ m.append(el('h2',{},'Do first'));list(l.filter(x=>(filter==='all'||x.state===filter||x.sev===filter)&&(trade==='All'||x.trade===trade)),m);lastRead(m)}
+function stations(m){head('By station','One visit, many items closed');
+ const g={};pending().forEach(x=>{const k=x.st||'No station';(g[k]=g[k]||[]).push(x)});const line=el('div',{class:'route'}),od=l=>l.filter(x=>x.state==='OVERDUE').length;
+ Object.entries(g).sort((a,b)=>od(b[1])-od(a[1])||b[1].length-a[1].length).forEach(([s,l])=>{const d=el('details',{class:od(l)?'P1':'P4'},el('summary',{},el('span',{class:'plate'},s),el('span',{},l.length+' open · '+od(l)+' overdue ▾')));
+  d.addEventListener('toggle',()=>{if(d.open&&d.childNodes.length===1)list(l,d)});line.append(d)});m.append(line)}
+function chase(m){head('Chase','Replied in DACS, the officer has not closed');list(D.items.filter(x=>inSec(x)&&action(x)==='chase'),m)}
+function division(m){sec='';head(role()==='aen'?'My SSE/Works':'All SSE/Works',date(D.today));
+ const rows=mySections().map(s=>{const l=D.items.filter(x=>x.sses.some(z=>z.sse===s&&z.action==='mine'));return[s,l.length,l.filter(x=>x.state==='OVERDUE').length,Math.max(0,...l.map(x=>x.open))]}).sort((a,b)=>b[2]-a[2]||b[1]-a[1]);
+ const l=pending();tiles(m,[['','Pending',l.length],['','Overdue',l.filter(x=>x.state==='OVERDUE').length],['','Safety',l.filter(x=>x.sev==='Safety').length],['','Oldest, days',Math.max(0,...l.map(x=>x.open))]]);
+ const t=el('table',{},el('tr',{},...['SSE/Works','Pending','Overdue','Oldest'].map(h=>el('th',{},h))));
+ rows.forEach(r=>{const b=el('div',{class:'bar'}),i=el('i');i.style.width=Math.round(100*r[2]/(r[1]||1))+'%';b.append(i);
+  t.append(el('tr',{},el('td',{},el('a',{href:'#',onclick:e=>{e.preventDefault();sec=r[0];view='today';filter='all';trade='All';draw()}},r[0]),b),...r.slice(1).map(v=>el('td',{},String(v)))))});
+ m.append(el('div',{class:'box'},t),el('p',{class:'mut'},'Red bar = share overdue. Tap a section to open its jobs.'));
+ const lost=D.items.filter(x=>!x.sses.length);if(lost.length&&role()!=='aen'){const d=el('details',{class:'box'},el('summary',{},lost.length+' items with no section: add their station codes in the Stations tab ▾'));d.addEventListener('toggle',()=>{if(d.open&&d.childNodes.length===1)list(lost,d)});m.append(d)}
+ lastRead(m)}
+const inDays=d=>Math.round((Date.parse(d)-Date.parse(D.today))/864e5);
+const conState=c=>!c.doc?['No date','P4',9e9]:inDays(c.doc)<0?['Expired '+-inDays(c.doc)+' days ago','P1',inDays(c.doc)]:inDays(c.doc)<=30?['Expires in '+inDays(c.doc)+' days','P2',inDays(c.doc)]:['Valid till '+date(c.doc),'P4',inDays(c.doc)];
+const myCons=s=>D.contracts.filter(c=>!c.sections.length?!s:!s||c.sections.includes(s));
+function contracts(m){head('Contracts','Works contracts'+(sec?' naming '+sec:''));
+ const s=sec||(role()==='sse'?D.me.sections[0]:'');let l=s?D.contracts.filter(c=>c.sections.includes(s)||!c.sections.length):D.contracts;
+ if(role()==='admin'){const msg=el('div',{class:'msg','aria-live':'polite'});m.append(el('div',{class:'box'},el('b',{},'Upload contract list (CSV)'),el('input',{type:'file',accept:'.csv',onchange:e=>{const f=e.target.files[0];if(!f)return;msg.textContent='Uploading…';f.text().then(t=>call('importContracts',token,t)).then(n=>{msg.textContent=n+' contracts loaded';refresh()},x=>msg.textContent=x.message)}}),msg))}
+ if(!l.length)m.append(el('div',{class:'box mut'},'No contract list loaded yet.'));
+ l.map(c=>[conState(c),c]).sort((a,b)=>(a[0][2]<-180)-(b[0][2]<-180)||a[0][2]-b[0][2]).slice(0,200).forEach(([[t,p],c])=>m.append(el('div',{class:'box ticket '+p},el('div',{class:'head'},t),el('div',{style:'padding:8px 12px'},el('b',{},c.loa),el('div',{},c.name),el('div',{class:'mut'},c.sections.join(', ')||'Section not named in the work title')))))}
+function item(m,x){head(x.work.slice(0,70),x.src+' · '+x.ref);const msg=el('div',{class:'msg','aria-live':'polite'});
+ m.append(el('a',{class:'back',href:'#',onclick:e=>{e.preventDefault();openKey='';draw()}},'‹ Back'));
+ const d=el('dl');[['Priority',x.p+(x.sev?' · '+x.sev:'')],['Status',x.state+(x.over?', '+x.over+' days':'')],['Open for',x.open+' days'],['Due by',date(x.due)],['Station',x.st||'not given'],['Location',x.loc||'not given'],['Work',x.work],['Trade',x.trade],['Section',x.sses.map(s=>s.sse+(s.action==='mine'?'':' ('+s.action+')')).join(', ')||'not set'],['Portal',x.src+(/sheet|report/i.test(x.src)?'':' '+x.ref)]].forEach(([k,v])=>d.append(el('dt',{},k),el('dd',{},v)));
+ m.append(el('div',{class:'box ticket '+x.p},el('div',{class:'head'},x.p+' · '+when(x)),d));
+ if(x.src==='BSIS'&&['sse','admin'].includes(role())){const box=el('div',{class:'box'},el('b',{},'Resident'),el('p',{class:'mut'},'Loading…'));m.append(box);
+  call('resident',token,x.key).then(r=>{box.lastChild.remove();if(!r){box.append(el('p',{class:'mut'},'Not available.'));return}
+   box.append(el('p',{},r.name,el('br'),r.address,el('br'),r.id?'HRMS '+r.id:''),r.mobile?el('a',{class:'btn alt',style:'text-align:center;text-decoration:none',href:'tel:'+r.mobile},'Call '+r.mobile):null)},e=>box.lastChild.textContent=e.message)}
+ const share=el('div',{class:'box'},el('button',{class:'btn alt',onclick:()=>{const t=x.p+' '+when(x)+': '+x.work+' at '+(x.loc||x.st)+' ('+x.src+' '+x.ref+')';const fail=()=>msg.textContent=t;navigator.clipboard?navigator.clipboard.writeText(t).then(()=>msg.textContent='Copied. Paste it in WhatsApp.',fail):fail()}},'Copy job details'),msg);m.append(share);
+ const s=x.sses[0]&&x.sses[0].sse,cs=s?D.contracts.filter(c=>c.sections.includes(s)&&conState(c)[2]>=-180):[];
+ if(cs.length)m.append(el('div',{class:'box'},el('b',{},'Contracts naming '+s),...cs.slice(0,8).map(c=>el('p',{},c.name,el('br'),el('span',{class:'mut'},c.loa+' · '+conState(c)[0])))))}
+const NAV={today:['<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>','Today',today],stations:['<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>','Stations',stations],chase:['<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>','Chase',chase],contracts:['<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>','Contracts',contracts],division:['<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>','Sections',division],people:['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.2 2.6 3.5 5.5"/>','People',people]};
+const TABS={sse:['today','stations','chase','contracts'],aen:['division','today','chase','contracts'],den:['division','today','chase','contracts'],admin:['division','today','chase','contracts','people']};
+const icon=d=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return t.content.firstChild};
+function draw(){const m=$('main');m.textContent='';const tabs=TABS[role()];if(!tabs.includes(view))view=tabs[0];
+ $('who').replaceChildren(el('div',{class:'role'},role()==='den'?'Sr.DEN':role()==='sse'?'SSE/Works':role().toUpperCase()),el('button',{class:'out',onclick:refresh},'Refresh'),' ',el('button',{class:'out',onclick:()=>{call('signOut',token);store('');signIn()}},'Sign out'));
+ const x=openKey&&D.items.find(i=>i.key===openKey);x?item(m,x):NAV[view][2](m);
+ $('nav').hidden=false;$('nav').replaceChildren(...tabs.map(k=>el('a',{href:'#',class:!x&&k===view?'on':null,onclick:e=>{e.preventDefault();view=k;openKey='';if(k==='division')sec='';filter='all';trade='All';draw();scrollTo(0,0)}},icon(NAV[k][0]),NAV[k][1])))}
+function refresh(){$('main').textContent='';$('main').append(el('div',{class:'box mut'},'Loading…'));
+ call('load',token).then(d=>{D=d;D.items.forEach(x=>x.trade=tradeOf(x));draw()},e=>{if(/SIGN_IN/.test(e.message)){store('');signIn()}else{$('main').textContent='';$('main').append(el('div',{class:'warn'},e.message),el('button',{class:'btn',onclick:refresh},'Try again'))}})}
+function signIn(){$('nav').hidden=true;$('who').textContent='';head('Works Desk','Works branch, Howrah division');const m=$('main');m.textContent='';
+ const msg=el('div',{class:'msg','aria-live':'polite'}),mail=el('input',{type:'email',autocomplete:'email'}),code=el('input',{inputmode:'numeric',autocomplete:'one-time-code'});
+ const step2=el('div',{},el('label',{},'Code from your e-mail',code),el('button',{class:'btn',onclick:()=>{msg.textContent='Checking…';call('verifyCode',mail.value,code.value).then(t=>{store(t);refresh()},e=>msg.textContent=e.message)}},'Sign in'));step2.hidden=true;
+ m.append(el('div',{class:'box'},el('label',{},'Your e-mail',mail),el('button',{class:'btn alt',onclick:()=>{msg.textContent='Sending…';call('sendCode',mail.value).then(()=>{step2.hidden=false;msg.textContent='If this e-mail is registered, a code is on its way.'},e=>msg.textContent=e.message)}},'Send me a code'),step2,msg),el('p',{class:'mut',style:'text-align:center'},'New here? ',el('a',{href:'#',onclick:e=>{e.preventDefault();askAccess()}},'Request access')))}
+function askAccess(){head('Request access','Works Desk, Howrah division');const m=$('main');m.textContent='';const msg=el('div',{class:'msg','aria-live':'polite'});
+ const f={email:el('input',{type:'email',autocomplete:'email'}),name:el('input',{autocomplete:'name'}),designation:el('input',{placeholder:'e.g. SSE/Works'}),section:el('input',{placeholder:'e.g. DKAE'})};
+ m.append(el('a',{class:'back',href:'#',onclick:e=>{e.preventDefault();signIn()}},'‹ Back'),el('div',{class:'box'},el('label',{},'Your e-mail',f.email),el('label',{},'Name',f.name),el('label',{},'Designation',f.designation),el('label',{},'Section or HQ',f.section),
+  el('button',{class:'btn',onclick:()=>{msg.textContent='Sending…';call('requestAccess',f.email.value,f.name.value,f.designation.value,f.section.value).then(()=>msg.textContent='Request sent. You will get an e-mail once the admin approves it.',e=>msg.textContent=e.message)}},'Send request'),msg))}
+const ROLE_NAME={sse:'SSE/Works',aen:'AEN',den:'Sr.DEN',admin:'Admin'};
+function people(m){head('People','Who can sign in');m.append(el('div',{class:'box mut'},'Loading…'));
+ call('people',token).then(P=>{m.textContent='';const msg=el('div',{class:'msg','aria-live':'polite'});m.append(msg);
+  const form=(r,done)=>{const role=el('select',{},...Object.entries(ROLE_NAME).map(([k,v])=>el('option',{value:k},v))),secs=el('input',{value:r.section||r.sections||'',placeholder:'Sections, e.g. DKAE or BLY,DKAE'}),name=el('input',{value:r.name||'',placeholder:'Name'}),mail=el('input',{type:'email',value:r.email||'',placeholder:'E-mail'});
+   if(r.role)role.value=r.role;else if(/aen/i.test(r.designation||''))role.value='aen';else if(/den/i.test(r.designation||''))role.value='den';
+   return [mail,name,role,secs,el('button',{class:'btn',onclick:()=>{msg.textContent='Saving…';call('approve',token,mail.value,name.value,role.value,secs.value).then(()=>{msg.textContent='Saved.';people((m.textContent='',m))},e=>msg.textContent=e.message)}},done)]};
+  h2(m,'Waiting for approval ('+P.requests.length+')');if(!P.requests.length)m.append(el('div',{class:'box mut'},'No requests.'));
+  P.requests.forEach(r=>{const [mail,name,role,secs,ok]=form(r,'Approve');mail.hidden=true;m.append(el('div',{class:'box'},el('b',{},r.name),el('p',{class:'mut'},r.designation+(r.section?' · '+r.section:'')+' · '+r.email+' · '+r.at),mail,el('label',{},'Name',name),el('label',{},'Role',role),el('label',{},'Sections',secs),ok,
+   el('button',{class:'btn alt',onclick:()=>{call('refuse',token,r.email).then(()=>people((m.textContent='',m)),e=>msg.textContent=e.message)}},'Refuse')))});
+  h2(m,'Add a person');{const [mail,name,role,secs,ok]=form({},'Add');m.append(el('div',{class:'box'},el('label',{},'E-mail',mail),el('label',{},'Name',name),el('label',{},'Role',role),el('label',{},'Sections (SSE and AEN)',secs),ok))}
+  h2(m,'Can sign in ('+P.users.length+')');
+  P.users.forEach(u=>m.append(el('div',{class:'box'},el('b',{},u.name||u.email),el('p',{class:'mut'},(ROLE_NAME[u.role]||u.role)+(u.sections?' · '+u.sections:'')+' · '+u.email),
+   u.email===D.me.email?null:el('button',{class:'btn alt',onclick:()=>{if(!confirm('Remove '+u.email+'? They will be signed out at once.'))return;call('removeUser',token,u.email).then(()=>people((m.textContent='',m)),e=>msg.textContent=e.message)}},'Remove'))))
+ },e=>{m.textContent='';m.append(el('div',{class:'warn'},e.message))})}
+const h2=(m,t)=>m.append(el('h2',{},t));
+token?refresh():signIn();
+</script></body></html>
