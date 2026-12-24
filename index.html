@@ -68,13 +68,13 @@ const action=x=>{const s=x.sses.filter(s=>scope().includes(s.sse));return !s.len
 const inSec=x=>!sec||x.sses.some(s=>s.sse===sec);
 const comps=k=>(D.comp||[]).filter(c=>c.key===k).sort((a,b)=>a.at<b.at?1:-1);
 const cstate=x=>{const c=comps(x.key)[0];return !c?'':c.check==='to check'?'check':c.check==='returned'?'returned':c.status==='Complied'?'done':'partly'};
-const pending=()=>D.items.filter(x=>inSec(x)&&action(x)==='mine'&&cstate(x)!=='done');
+const pending=()=>D.items.filter(x=>inSec(x)&&(x.sses.length||role()!=='sse')&&action(x)==='mine'&&cstate(x)!=='done');
 const trades=[[/water.?log|drain/i,'Drainage'],[/toilet|plumb|water|tap|pipe|tank/i,'Plumbing'],[/paint|white ?wash|polish/i,'Painting'],[/door|window|carpent/i,'Carpenter'],[/weld|iron|grill/i,'Welder'],[/tile|floor|mason|plaster|wall|roof/i,'Mason'],[/road|surface|approach|platform/i,'Road / surface'],[/board|signage|diagram/i,'Signage']];
 const tradeOf=x=>x.src==='Inspection sheet'?'Inspection':x.src==='Exception report'?'Exception':(trades.find(t=>t[0].test(x.cat+' '+x.work))||[0,'Other'])[1];
 const post=x=>x.state==='OVERDUE'?[x.over,'days over']:x.state==='DUE'?[x.due.slice(8)+'.'+x.due.slice(5,7),'due']:x.due?[x.left,'days left']:[x.open,'days open'];
 const when=x=>x.state==='OVERDUE'?x.over+' days overdue':x.state==='DUE'?'due '+date(x.due):x.due?'due by '+date(x.due):'open '+x.open+' days';
 const order=(a,b)=>a.p.localeCompare(b.p)||b.over-a.over||(a.due||'9').localeCompare(b.due||'9')||b.open-a.open;
-const card=x=>{const[n,u]=post(x),names=x.sses.map(s=>s.sse).join(', ')||'section not set';return el('button',{class:'card '+x.p,onclick:()=>{openKey=x.key;draw();scrollTo(0,0)}},
+const card=x=>{const[n,u]=post(x),names=x.sses.map(s=>s.sse).join(', ')||'Unclaimed';return el('button',{class:'card '+x.p,onclick:()=>{openKey=x.key;draw();scrollTo(0,0)}},
  el('div',{class:'post'},el('span',{class:'num'},String(n)),el('small',{},u)),
  el('div',{class:'body'},el('div',{class:'top'},el('span',{class:'plate'},x.st||names),el('span',{class:'src'},x.p+(x.sev==='Safety'?' · SAFETY':'')+' · '+x.src)),
  el('div',{class:'t'},x.work),el('div',{class:'mut'},[x.loc,x.trade,sec?'':names].filter(Boolean).join(' · ')),cbadge(x)))};
@@ -96,6 +96,7 @@ function stations(m){head('By station','One visit, many items closed');
   d.addEventListener('toggle',()=>{if(d.open&&d.childNodes.length===1)list(l,d)});line.append(d)});m.append(line)}
 function chase(m){head('Chase','Replied in DACS, the officer has not closed');list(D.items.filter(x=>inSec(x)&&action(x)==='chase'),m)}
 function division(m){sec='';head(role()==='aen'?'My SSE/Works':'All SSE/Works',date(D.today));
+ const dz=D.items.filter(x=>x.decide);if(dz.length){m.append(el('div',{class:'warn'},dz.length+' job'+(dz.length>1?'s':'')+' shifted back and forth: please decide who keeps '+(dz.length>1?'them':'it')+'.'));list(dz,m)}
  const rows=mySections().map(s=>{const l=D.items.filter(x=>x.sses.some(z=>z.sse===s&&z.action==='mine'));return[s,l.length,l.filter(x=>x.state==='OVERDUE').length,Math.max(0,...l.map(x=>x.open))]}).sort((a,b)=>b[2]-a[2]||b[1]-a[1]);
  const l=pending();tiles(m,[['','Pending',l.length],['','Overdue',l.filter(x=>x.state==='OVERDUE').length],['','Safety',l.filter(x=>x.sev==='Safety').length],['','Oldest, days',Math.max(0,...l.map(x=>x.open))]]);
  const t=el('table',{},el('tr',{},...['SSE/Works','Pending','Overdue','Oldest'].map(h=>el('th',{},h))));
@@ -112,12 +113,24 @@ function contracts(m){head('Contracts','Works contracts'+(sec?' naming '+sec:'')
  if(role()==='admin'){const msg=el('div',{class:'msg','aria-live':'polite'});m.append(el('div',{class:'box'},el('b',{},'Upload contract list (CSV)'),el('input',{type:'file',accept:'.csv',onchange:e=>{const f=e.target.files[0];if(!f)return;msg.textContent='Uploading…';f.text().then(t=>call('importContracts',token,t)).then(n=>{msg.textContent=n+' contracts loaded';refresh()},x=>msg.textContent=x.message)}}),msg))}
  if(!l.length)m.append(el('div',{class:'box mut'},'No contract list loaded yet.'));
  l.map(c=>[conState(c),c]).sort((a,b)=>(a[0][2]<-180)-(b[0][2]<-180)||a[0][2]-b[0][2]).slice(0,200).forEach(([[t,p],c])=>m.append(el('div',{class:'box ticket '+p},el('div',{class:'head'},t),el('div',{style:'padding:8px 12px'},el('b',{},c.loa),el('div',{},c.name),el('div',{class:'mut'},c.sections.join(', ')||'Section not named in the work title')))))}
+const who=sec=>{const p=(D.people||[]).filter(p=>p.sec===sec).map(p=>p.name);return (p.length?p.join(' / ')+' · ':'')+'SSE/Works/'+sec};
+function moveBox(m,x){const mine=x.sses.some(s=>D.me.sections.includes(s.sse)),r=role(),msg=el('div',{class:'msg','aria-live':'polite'});
+ if(x.decide)m.append(el('div',{class:'warn'},'This job has been shifted back and forth. The AEN decides who keeps it.'));
+ if(!x.sses.length&&r==='sse'){const pick=D.me.sections.length>1?el('select',{},...D.me.sections.map(s=>el('option',{},s))):null;
+  m.append(el('div',{class:'box'},el('b',{},'Nobody has this job yet'),el('p',{class:'mut'},'If it is in your area, take it. Works Desk learns from this for later complaints at the same place.'),pick?el('label',{},'Your section',pick):null,
+   el('button',{class:'btn',onclick:()=>{msg.textContent='Saving…';call('claim',token,x.key,pick?pick.value:'').then(refresh,e=>msg.textContent=e.message)}},'This is mine'),msg))}
+ if((r==='sse'&&(mine||!x.sses.length))||r==='aen'||r==='admin'){const to=el('select',{},el('option',{value:''},'Choose…'),...(D.people||[]).filter(p=>!x.sses.some(s=>s.sse===p.sec)).sort((a,b)=>a.sec<b.sec?-1:1).map(p=>el('option',{value:p.sec},p.name+' · SSE/Works/'+p.sec))),rem=el('input',{placeholder:'Why it is theirs (needed)',maxlength:300});
+  const d=el('details',{class:'box'},el('summary',{},el('b',{},'Not yours? Shift it')),el('label',{},'Give to',to),el('label',{},'Remark',rem),
+   el('p',{class:'mut'},'This moves the job on Works Desk only. In the portal it stays with the same login until it is forwarded there too.'),
+   el('button',{class:'btn alt',onclick:()=>{msg.textContent='Saving…';call('shift',token,x.key,to.value,rem.value).then(()=>{openKey='';refresh()},e=>msg.textContent=e.message)}},'Shift'),msg);m.append(d)}
+ if(x.moves&&x.moves.length)m.append(el('div',{class:'box'},el('b',{},'History'),...x.moves.map(v=>el('p',{class:'mut'},v.at+' · '+v.by+(v.kind==='claim'?' took it':' gave it to SSE/Works/'+v.to+': '+v.remark)))))}
+function unclaimed(m){head('Unclaimed','Jobs nobody has taken yet');const l=D.items.filter(x=>!x.sses.length);
+ m.append(el('p',{class:'mut'},'Open a job and press "This is mine" if it is in your area. Works Desk learns from this.'));if(!l.length)m.append(el('div',{class:'box mut'},'Nothing unclaimed.'));list(l,m)}
 function item(m,x){head(x.work.slice(0,70),x.src+' · '+x.ref);const msg=el('div',{class:'msg','aria-live':'polite'});
  m.append(el('a',{class:'back',href:'#',onclick:e=>{e.preventDefault();openKey='';draw()}},'‹ Back'));
- const d=el('dl');[['Priority',x.p+(x.sev?' · '+x.sev:'')],['Status',x.state+(x.over?', '+x.over+' days':'')],['Open for',x.open+' days'],['Due by',date(x.due)],['Station',x.st||'not given'],['Location',x.loc||'not given'],['Work',x.work],['Trade',x.trade],['Section',x.sses.map(s=>s.sse+(s.action==='mine'?'':' ('+s.action+')')).join(', ')||'not set'],['Portal',x.src+(/sheet|report/i.test(x.src)?'':' '+x.ref)]].forEach(([k,v])=>d.append(el('dt',{},k),el('dd',{},v)));
+ const d=el('dl');[['Priority',x.p+(x.sev?' · '+x.sev:'')],['Status',x.state+(x.over?', '+x.over+' days':'')],['Open for',x.open+' days'],['Due by',date(x.due)],['Station',x.st||'not given'],['Location',x.loc||'not given'],['Work',x.work],['Trade',x.trade],['With',x.sses.map(s=>who(s.sse)+(s.action==='mine'?'':' ('+s.action+')')).join(', ')||'Unclaimed'],['Portal',x.src+(/sheet|report/i.test(x.src)?'':' '+x.ref)]].forEach(([k,v])=>d.append(el('dt',{},k),el('dd',{},v)));
  m.append(el('div',{class:'box ticket '+x.p},el('div',{class:'head'},x.p+' · '+when(x)),d));
- if(!x.sses.length&&x.st&&role()==='admin'){const SECS=['AZ','BDC','BHP','BLY','BMG','BWN','DKAE','HWH','KWAE','LLH','NDAE','RPH'],sel=el('select',{},el('option',{value:''},'Choose…'),...SECS.map(c=>el('option',{},c))),sm=el('div',{class:'msg'});
-  m.append(el('div',{class:'box'},el('b',{},'Section not set for station '+x.st),el('label',{},'SSE/Works section',sel),el('button',{class:'btn',onclick:()=>{sm.textContent='Saving…';call('setStation',token,x.st,sel.value).then(()=>{sm.textContent='Saved for all items at '+x.st+'.';refresh()},e=>sm.textContent=e.message)}},'Set section'),sm))}
+ moveBox(m,x);
  if(x.src==='BSIS'&&['sse','admin'].includes(role())){const box=el('div',{class:'box'},el('b',{},'Resident'),el('p',{class:'mut'},'Loading…'));m.append(box);
   call('resident',token,x.key).then(r=>{box.lastChild.remove();if(!r){box.append(el('p',{class:'mut'},'Not available.'));return}
    box.append(el('p',{},r.name,el('br'),r.address,el('br'),r.id?'HRMS '+r.id:''),r.mobile?el('a',{class:'btn alt',style:'text-align:center;text-decoration:none',href:'tel:'+r.mobile},'Call '+r.mobile):null)},e=>box.lastChild.textContent=e.message)}
@@ -125,8 +138,8 @@ function item(m,x){head(x.work.slice(0,70),x.src+' · '+x.ref);const msg=el('div
  const share=el('div',{class:'box'},el('button',{class:'btn alt',onclick:()=>{const t=x.p+' '+when(x)+': '+x.work+' at '+(x.loc||x.st)+' ('+x.src+' '+x.ref+')';const fail=()=>msg.textContent=t;navigator.clipboard?navigator.clipboard.writeText(t).then(()=>msg.textContent='Copied. Paste it in WhatsApp.',fail):fail()}},'Copy job details'),msg);m.append(share);
  const s=x.sses[0]&&x.sses[0].sse,cs=s?D.contracts.filter(c=>c.sections.includes(s)&&conState(c)[2]>=-180):[];
  if(cs.length)m.append(el('div',{class:'box'},el('b',{},'Contracts naming '+s),...cs.slice(0,8).map(c=>el('p',{},c.name,el('br'),el('span',{class:'mut'},c.loa+' · '+conState(c)[0])))))}
-const NAV={today:['<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>','Today',today],stations:['<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>','Stations',stations],chase:['<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>','Chase',chase],contracts:['<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>','Contracts',contracts],division:['<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>','Sections',division],done:['<path d="M4 12l5 5L20 6"/>','Done',done],team:['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M17 8v6M14 11h6"/>','Team',team],people:['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.2 2.6 3.5 5.5"/>','People',people]};
-const TABS={sse:['today','stations','done','chase','team'],field:['today','stations','done'],aen:['division','today','done','chase','contracts'],den:['division','today','done','chase','contracts'],admin:['division','today','done','chase','people']};
+const NAV={unclaimed:['<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>','Unclaimed',unclaimed],today:['<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>','Today',today],stations:['<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>','Stations',stations],chase:['<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>','Chase',chase],contracts:['<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>','Contracts',contracts],division:['<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>','Sections',division],done:['<path d="M4 12l5 5L20 6"/>','Done',done],team:['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M17 8v6M14 11h6"/>','Team',team],people:['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.2 2.6 3.5 5.5"/>','People',people]};
+const TABS={sse:['today','unclaimed','stations','done','team','chase'],field:['today','stations','done'],aen:['division','today','done','chase','contracts'],den:['division','today','done','chase','contracts'],admin:['division','today','done','chase','people']};
 const icon=d=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return t.content.firstChild};
 let gen=0;
 function draw(){gen++;const m=$('main');m.textContent='';const tabs=TABS[role()];if(!tabs.includes(view))view=tabs[0];
