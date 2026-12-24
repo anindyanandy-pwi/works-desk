@@ -146,8 +146,8 @@ const TABS={sse:['today','unclaimed','stations','done','team','chase'],field:['t
 const icon=d=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return t.content.firstChild};
 let gen=0;
 function draw(){gen++;const m=$('main');m.textContent='';const tabs=TABS[role()];if(!tabs.includes(view))view=tabs[0];
- $('who').replaceChildren(el('div',{class:'role'},role()==='den'?'Sr.DEN':role()==='sse'?'SSE/Works':role()==='field'?'Field staff':role().toUpperCase()),el('button',{class:'out',onclick:refresh},'Refresh'),' ',el('button',{class:'out',onclick:()=>{call('signOut',token);store('');signIn()}},'Sign out'));
- const x=openKey&&D.items.find(i=>i.key===openKey);x?item(m,x):NAV[view][2](m);
+ $('who').replaceChildren(el('div',{class:'role'},role()==='den'?'Sr.DEN':role()==='sse'?'SSE/Works':role()==='field'?'Field staff':role().toUpperCase()),el('button',{class:'out',onclick:refresh},'Refresh'),' ',['sse','field','admin'].includes(role())?el('button',{class:'out',onclick:()=>{window.scrollTo(0,0);phoneCheck($('main'))}},'Phone check'):'',' ',el('button',{class:'out',onclick:()=>{call('signOut',token);store('');signIn()}},'Sign out'));
+ const x=openKey&&D.items.find(i=>i.key===openKey);x?item(m,x):NAV[view][2](m);if(!x&&['sse','field'].includes(role())){let seen='';try{seen=localStorage.getItem('wdpc')}catch(e){}if(!seen)phoneCheck(m)}
  $('nav').hidden=false;$('nav').replaceChildren(...tabs.map(k=>el('a',{href:'#',class:!x&&k===view?'on':null,onclick:e=>{e.preventDefault();view=k;openKey='';if(k==='division')sec='';filter='all';trade='All';draw();scrollTo(0,0)}},icon(NAV[k][0]),NAV[k][1])))}
 function refresh(){$('main').textContent='';$('main').append(el('div',{class:'box mut'},'Loading…'));
  call('load',token).then(d=>{D=d;D.items.forEach(x=>x.trade=tradeOf(x));try{const k=localStorage.getItem('wdk');if(k){localStorage.removeItem('wdk');if(D.items.some(i=>i.key===k))openKey=k}}catch(e){}draw()},e=>{if(/SIGN_IN/.test(e.message)){store('');signIn()}else{$('main').textContent='';$('main').append(el('div',{class:'warn'},e.message),el('button',{class:'btn',onclick:refresh},'Try again'))}})}
@@ -234,6 +234,26 @@ const stampPhoto=(f,x,camera)=>new Promise((res,rej)=>{const u=URL.createObjectU
   const fs=Math.max(14,Math.round(c.width/50)),pad=Math.round(fs*.5),h=fs*3+pad*4;g.fillStyle='rgba(0,0,0,.62)';g.fillRect(0,c.height-h,c.width,h);g.fillStyle='#fff';g.font='600 '+fs+'px sans-serif';g.textBaseline='top';
   [l1,l2,l3].forEach((t,n)=>g.fillText(t,pad,c.height-h+pad+n*(fs+pad),c.width-2*pad));
   let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>1.3e6&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}res(d)};i.src=u}});
+/* ---------- Phone check: once per phone, tests storage, location and camera, with steps for that browser ---------- */
+const BROWSER=INAPP?INAPP+' (in-app)':navigator.brave?'Brave':/SamsungBrowser/.test(UA)?'Samsung Internet':/EdgA|Edg\//.test(UA)?'Edge':/OPR|Opera/.test(UA)?'Opera':/Firefox|FxiOS/.test(UA)?'Firefox':/MiuiBrowser/.test(UA)?'Mi Browser':/CriOS|Chrome/.test(UA)?'Chrome':/Safari/.test(UA)&&/iPhone|iPad/.test(UA)?'Safari':'this browser';
+const LOC_HELP={Chrome:'Tap the icon left of the address > Permissions > Location > Allow. Also phone Settings > Apps > Chrome > Permissions > Location > Allow.',
+ Brave:'Tap the icon left of the address > Site settings > Location > Allow. Also phone Settings > Apps > Brave > Permissions > Location > Allow. Brave Shields do not block photos or location.',
+ 'Samsung Internet':'Menu (three lines) > Settings > Sites and downloads > Site permissions > Location > allow this site. Also phone Settings > Apps > Samsung Internet > Permissions > Location.',
+ Firefox:'Tap the lock left of the address > Location > Allow. Also phone Settings > Apps > Firefox > Permissions > Location.',
+ Edge:'Tap the lock left of the address > Permissions > Location > Allow. Also phone Settings > Apps > Edge > Permissions > Location.',
+ Opera:'Tap the lock left of the address > Site settings > Location > Allow. Also phone Settings > Apps > Opera > Permissions > Location.',
+ Safari:'iPhone Settings > Privacy & Security > Location Services > Safari Websites > While Using. Then reload the page.'};
+const locHelp=()=>INAPP?'Open Works Desk in Chrome with the button above; '+INAPP+' does not pass on location reliably.':(LOC_HELP[BROWSER]||LOC_HELP.Chrome)+' Location must also be switched on in the phone\'s quick settings.';
+function phoneCheck(m,done){const box=el('div',{class:'box'}),ok=t=>el('p',{},'✓ '+t),bad=t=>el('p',{class:'warn'},'✗ '+t),res=el('div',{});
+ box.append(el('b',{},'Phone check (once on each phone)'),el('p',{class:'mut'},'Browser: '+BROWSER+'. This checks that photos, location and saving work here.'),INAPP?el('div',{class:'warn'},'Opened inside '+INAPP+'. ',openChrome()):'',res);
+ const st=(()=>{try{localStorage.setItem('wdt0','1');localStorage.removeItem('wdt0');return true}catch(e){return false}})();res.append(st?ok('Saving on this phone works (unsent entries are kept).'):bad('This browser does not let Works Desk save on the phone (private mode?). Use a normal tab, or entries may be lost.'));
+ const lp=el('p',{},'… Checking location'),cp=el('div',{});res.append(lp,cp);
+ locate().then(()=>{lp.replaceWith(fix.p?ok('Location works (±'+Math.round(fix.p.coords.accuracy)+' m).'):bad('Location '+(fix.err||'not found')+'. '+locHelp()))});
+ const cam=el('input',{type:'file',accept:'image/*',capture:'environment',hidden:true});
+ cam.addEventListener('change',()=>{const f=[...cam.files];cam.value='';cp.textContent='';if(!f.length){cp.append(bad('No photo came back from the camera. '+(INAPP?'Open in Chrome.':'Try From gallery on the job form.')));return}
+  stampPhoto(f[0],{st:'TEST',src:'Phone check',ref:''},true).then(d=>{cp.append(ok('Camera photo works and is stamped.'),el('img',{src:d,alt:'test photo',style:'max-width:100%;margin-top:6px',onclick:()=>viewer(d,'test')}));try{localStorage.setItem('wdpc',BROWSER)}catch(e){}},e=>cp.append(bad(e.message)))});
+ box.append(cam,el('div',{class:'bar2 two'},el('button',{type:'button',class:'btn',onclick:()=>cam.click()},'📷 Test the camera'),el('button',{type:'button',class:'btn alt',onclick:()=>{try{localStorage.setItem('wdpc',BROWSER)}catch(e){}box.remove();done&&done()}},'Done')));
+ m.prepend(box);return box}
 function photoPicker(label,x,list,max,onchange){const w=el('div',{}),th=el('div',{class:'photos'}),note=el('div',{class:'msg'});
  const draw=()=>{th.replaceChildren(...list.map((d,n)=>el('span',{class:'ph'},el('img',{src:d,alt:'photo '+(n+1),onclick:()=>viewer(d,'photo-'+(n+1))}),el('button',{type:'button',class:'x','aria-label':'Remove photo',onclick:()=>{list.splice(n,1);draw();onchange()}},'×'))))};
  const add=async(files,camera)=>{try{sessionStorage.removeItem('wdcam');localStorage.removeItem('wdcam');localStorage.removeItem('wdk')}catch(e){}if(!files.length){note.textContent='No photo came back from the camera. Try again, or take it with the phone camera and use From gallery.';return}note.textContent='Adding photo…';if(!fix.p)await locate();locLine();let n0=list.length;for(const f of files){if(max()<1){note.textContent='Photo limit reached for this portal.';break}try{list.push(await stampPhoto(f,x,camera))}catch(e){note.textContent=e.message;n0=-1}}if(n0>=0)note.textContent=list.length>n0?'Photo added.':'';draw();onchange()};
@@ -317,5 +337,5 @@ function team(m){head('My field team','They enter work done; you check it');m.ap
   h2(m,'Team ('+T.length+')');T.forEach(u=>m.append(el('div',{class:'box'},el('b',{},u.name),el('p',{class:'mut'},u.email+' · '+u.sections),el('button',{class:'btn alt',onclick:()=>call('removeField',token,u.email).then(()=>{m.textContent='';team(m)},e=>msg.textContent=e.message)},'Remove'))))},e=>{m.textContent='';m.append(el('div',{class:'warn'},e.message))})}
 token?refresh():signIn();
 if(INAPP)document.body.prepend(el('div',{class:'warn',style:'margin:0;border-radius:0'},'Works Desk is open inside '+INAPP+'. For photos and location, open it in Chrome (you sign in there once today). ',openChrome()));
-document.body.append(el('div',{style:'text-align:center;font-size:11px;color:#888;padding:10px'},'Works Desk page version 11 (24 Dec, 6:50 PM)'));
+document.body.append(el('div',{style:'text-align:center;font-size:11px;color:#888;padding:10px'},'Works Desk page version 12 (24 Dec, 7:00 PM)'));
 </script></body></html>
