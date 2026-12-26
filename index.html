@@ -286,7 +286,7 @@ async function sendJob(c,x,b){const msg=b.querySelector('.msg3');msg.textContent
  try{const ids=c.src==='Station Madad'?c.after.concat(c.before):c.before.concat(c.after),photos=[];for(const id of ids){const d=await call('photo',token,id);photos.push({data:d,gallery:false})}
   const d=c.details||{},job={id:c.id,src:c.src,ref:x.ref,section:c.sec,text:c.work,details:d,photos};
   if(c.src==='BSIS'){job.kind=/service/i.test(x.loc)?'serviceBldComplaint':/common/i.test(x.loc)?'commonAreaComplaint':'complaint';job.statusCode=BST[d.bstatus];
-   const sp=NEED.BSIS.fields,lines=['Complaint '+x.ref+'  '+(x.st||'')+'  '+x.loc,'Work: '+x.work,'Status: '+c.status+' on '+date(c.date),'What was done: '+c.work,...Object.entries(d).filter(([k])=>k!=='otp').map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v),'Entered by '+c.by+' at '+c.at,'SSE/Works/'+c.sec];
+   const sp=NEED.BSIS.fields,lines=['Complaint '+x.ref+'  '+(x.st||'')+'  '+x.loc,'Work: '+x.work,'Status: '+c.status+' on '+date(c.date),'What was done: '+c.work,...Object.entries(d).filter(([k])=>k!=='otp').map(([k,v])=>((sp.find(f=>f.k===k)||{}).l||k)+': '+v),'Entered by '+c.by+' at '+c.at,'SSE/Works/'+c.sec,'','Prepared with Works Desk (built by Anindya Nandy)'];
    job.pdf=await jobCardPdf(lines,photos.map(p=>p.data))}
   window.postMessage({wd:'send',job},location.origin);msg.textContent='A Works Desk window has opened. Check the details there and press Send.'}catch(e){msg.textContent=e.message}}
 window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.wd!=='result')return;const r=e.data.result;call('portalSent',token,r.id,r.source,r.ok,r.note).then(()=>refresh(),()=>{})});
@@ -338,5 +338,5 @@ function team(m){head('My field team','They enter work done; you check it');m.ap
   h2(m,'Team ('+T.length+')');T.forEach(u=>m.append(el('div',{class:'box'},el('b',{},u.name),el('p',{class:'mut'},u.email+' · '+u.sections),el('button',{class:'btn alt',onclick:()=>call('removeField',token,u.email).then(()=>{m.textContent='';team(m)},e=>msg.textContent=e.message)},'Remove'))))},e=>{m.textContent='';m.append(el('div',{class:'warn'},e.message))})}
 token?refresh():signIn();
 if(INAPP)document.body.prepend(el('div',{class:'warn',style:'margin:0;border-radius:0'},'Works Desk is open inside '+INAPP+'. For photos and location, open it in Chrome (you sign in there once today). ',openChrome()));
-document.body.append(el('div',{style:'text-align:center;font-size:11px;color:#888;padding:10px'},'Works Desk page version 13 (26 Dec)'));
+document.body.append(el('div',{style:'text-align:center;font-size:12px;color:#888;padding:10px;line-height:1.6'},'Works Desk · built by Anindya Nandy',el('br'),el('span',{style:'font-size:11px'},'page version 13 (26 Dec)')));
 </script></body></html>
