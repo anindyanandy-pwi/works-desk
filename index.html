@@ -192,7 +192,8 @@ function people(m){head('People','Who can sign in');m.append(el('div',{class:'bo
  const g=gen;call('people',token).then(P=>{if(g!==gen)return;m.textContent='';const msg=el('div',{class:'msg','aria-live':'polite'});m.append(msg);
   const form=(r,done)=>{const role=el('select',{},...Object.entries(ROLE_NAME).map(([k,v])=>el('option',{value:k},v))),secs=el('input',{value:r.section||r.sections||'',placeholder:'Sections, e.g. DKAE or BLY,DKAE'}),name=el('input',{value:r.name||'',placeholder:'Name'}),mail=el('input',{type:'email',value:r.email||'',placeholder:'E-mail'});
    if(r.role)role.value=r.role;else if(/aen/i.test(r.designation||''))role.value='aen';else if(/den/i.test(r.designation||''))role.value='den';
-   return [mail,name,role,secs,el('button',{class:'btn',onclick:()=>{msg.textContent='Saving…';call('approve',token,mail.value,name.value,role.value,secs.value).then(()=>{msg.textContent='Saved.';people((m.textContent='',m))},e=>msg.textContent=e.message)}},done)]};
+   const note=el('div',{class:'msg','aria-live':'polite'}),b=el('button',{class:'btn',onclick:()=>{b.disabled=true;note.textContent='Saving…';call('approve',token,mail.value,name.value,role.value,secs.value).then(()=>{msg.textContent='Saved: '+mail.value;people((m.textContent='',m))},e=>{b.disabled=false;note.textContent='Not saved: '+e.message})}},done);
+   return [mail,name,role,secs,el('div',{},b,note)]};
   h2(m,'Waiting for approval ('+P.requests.length+')');if(!P.requests.length)m.append(el('div',{class:'box mut'},'No requests.'));
   P.requests.forEach(r=>{const [mail,name,role,secs,ok]=form(r,'Approve');mail.hidden=true;m.append(el('div',{class:'box'},el('b',{},r.name),el('p',{class:'mut'},r.designation+(r.section?' · '+r.section:'')+' · '+r.email+' · '+r.at),mail,el('label',{},'Name',name),el('label',{},'Role',role),el('label',{},'Sections',secs),ok,
    el('button',{class:'btn alt',onclick:()=>{call('refuse',token,r.email).then(()=>people((m.textContent='',m)),e=>msg.textContent=e.message)}},'Refuse')))});
@@ -337,5 +338,5 @@ function team(m){head('My field team','They enter work done; you check it');m.ap
   h2(m,'Team ('+T.length+')');T.forEach(u=>m.append(el('div',{class:'box'},el('b',{},u.name),el('p',{class:'mut'},u.email+' · '+u.sections),el('button',{class:'btn alt',onclick:()=>call('removeField',token,u.email).then(()=>{m.textContent='';team(m)},e=>msg.textContent=e.message)},'Remove'))))},e=>{m.textContent='';m.append(el('div',{class:'warn'},e.message))})}
 token?refresh():signIn();
 if(INAPP)document.body.prepend(el('div',{class:'warn',style:'margin:0;border-radius:0'},'Works Desk is open inside '+INAPP+'. For photos and location, open it in Chrome (you sign in there once today). ',openChrome()));
-document.body.append(el('div',{style:'text-align:center;font-size:11px;color:#888;padding:10px'},'Works Desk page version 12 (24 Dec, 7:00 PM)'));
+document.body.append(el('div',{style:'text-align:center;font-size:11px;color:#888;padding:10px'},'Works Desk page version 13 (26 Dec)'));
 </script></body></html>
