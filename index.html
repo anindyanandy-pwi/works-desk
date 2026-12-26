@@ -49,8 +49,14 @@ a{color:inherit}.msg{color:var(--ok);font-weight:700;min-height:1.4em}
 <nav id="nav" hidden></nav>
 <script>
 var D=null,token='',view='',sec='',openKey='',filter='all',trade='All';
-try{token=localStorage.getItem('wdt')||''}catch(e){}
-function store(t){token=t;try{t?localStorage.setItem('wdt',t):localStorage.removeItem('wdt')}catch(e){}}
+/* Sign-in kept two ways, because this web address shares its browser storage with other sites of the same GitHub account,
+   and any of them may clear it: browser storage, and a cookie for this page only that ends at midnight India time. */
+const ck=()=>{const m=document.cookie.match(/(?:^|; )wdt=([^;]+)/);return m?decodeURIComponent(m[1]):''};
+const midnight=()=>{const off=5.5*36e5,n=Date.now();return new Date(Math.floor((n+off)/864e5)*864e5+864e5-off)};
+try{token=localStorage.getItem('wdt')||''}catch(e){}if(!token)token=ck();
+function store(t){token=t;try{t?localStorage.setItem('wdt',t):localStorage.removeItem('wdt')}catch(e){}
+ try{const path=location.pathname.replace(/[^/]*$/,'');document.cookie='wdt='+(t?encodeURIComponent(t)+'; expires='+midnight().toUTCString():'; max-age=0')+'; path='+path+'; SameSite=Strict'+(location.protocol==='https:'?'; Secure':'')}catch(e){}}
+if(token)store(token);
 const $=id=>document.getElementById(id);
 const el=(t,a={},...k)=>{const n=document.createElement(t);for(const[x,v]of Object.entries(a))x.startsWith('on')?n.addEventListener(x.slice(2),v):v!=null&&v!==false&&n.setAttribute(x,v);n.append(...k.filter(x=>x!=null));return n};
 const API='https://script.google.com/macros/s/AKfycbyeylwqYcOZ4rTlx9k0hBktZyiCMJ9s8q_ZnXMYOl7GBFqZDJKVaxVuDNbXb3MQ_beL/exec';
@@ -338,5 +344,5 @@ function team(m){head('My field team','They enter work done; you check it');m.ap
   h2(m,'Team ('+T.length+')');T.forEach(u=>m.append(el('div',{class:'box'},el('b',{},u.name),el('p',{class:'mut'},u.email+' · '+u.sections),el('button',{class:'btn alt',onclick:()=>call('removeField',token,u.email).then(()=>{m.textContent='';team(m)},e=>msg.textContent=e.message)},'Remove'))))},e=>{m.textContent='';m.append(el('div',{class:'warn'},e.message))})}
 token?refresh():signIn();
 if(INAPP)document.body.prepend(el('div',{class:'warn',style:'margin:0;border-radius:0'},'Works Desk is open inside '+INAPP+'. For photos and location, open it in Chrome (you sign in there once today). ',openChrome()));
-document.body.append(el('div',{style:'text-align:center;font-size:12px;color:#888;padding:10px;line-height:1.6'},'Works Desk · built by Anindya Nandy',el('br'),el('span',{style:'font-size:11px'},'page version 13 (26 Dec)')));
+document.body.append(el('div',{style:'text-align:center;font-size:12px;color:#888;padding:10px;line-height:1.6'},'Works Desk · built by Anindya Nandy',el('br'),el('span',{style:'font-size:11px'},'page version 14 (26 Dec)')));
 </script></body></html>
